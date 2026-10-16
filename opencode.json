@@ -1,0 +1,18 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "codecraft/gpt-5.6-sol",
+  "provider": {
+    "codecraft": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "CodeCraft",
+      "options": {
+        "baseURL": "https://codecraftapi.com/v1"
+      },
+      "models": {
+        "gpt-5.6-sol": {
+          "name": "GPT-5.6 Sol"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+@import "./fonts.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper: #f6ecd6;
+  --gold: #c4923a;
+  --rose: #cf5878;
+  --night: #1a1530;
+  --dusk: #3a2a5e;
+  --earth: #8c3b4f;
+
+  --font-title: "Aref Ruqaa", "Amiri", serif;
+  --font-poem: "Amiri", "Aref Ruqaa", serif;
+  --font-body: "Lemonada", "Amiri", system-ui, sans-serif;
+  --font-ui: "Reem Kufi", "Lemonada", system-ui, sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--night);
+  color: var(--paper);
+  font-family: var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
