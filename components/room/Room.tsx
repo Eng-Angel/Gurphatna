@@ -75,6 +75,8 @@ export default function Room() {
   const [toast, setToast] = useState<ToastData | null>(null);
   const [threeLoading, setThreeLoading] = useState(false);
   const [threeFocus, setThreeFocus] = useState<ThreeFocus>("room");
+  const [threePlay, setThreePlay] = useState(false);
+  const playHintShown = useRef(false);
 
   const found = useMemo(
     () => new Set(achievements.filter((a) => a.startsWith(FOUND_PREFIX)).map((a) => a.slice(FOUND_PREFIX.length))),
@@ -174,6 +176,7 @@ export default function Room() {
 
   const toggleSceneMode = useCallback(() => {
     setThreeFocus("room");
+    setThreePlay(false);
     if (scene === "2d") {
       setScene("3d");
       setThreeLoading(true);
@@ -188,6 +191,7 @@ export default function Room() {
     setScene("2d");
     setThreeLoading(false);
     setThreeFocus("room");
+    setThreePlay(false);
     lastTouch.current = Date.now();
   }, [setScene]);
 
@@ -199,12 +203,25 @@ export default function Room() {
     }
   }, [setThreeHintSeen, showToast, threeHintSeen]);
 
+  const toggleThreePlay = useCallback(() => {
+    const next = !threePlay;
+    setThreePlay(next);
+    setThreeFocus("room");
+    lastTouch.current = Date.now();
+    if (next && !playHintShown.current) {
+      playHintShown.current = true;
+      showToast(COPY.scene.playHint, COPY.scene.playTitle);
+    }
+  }, [showToast, threePlay]);
+
   const doReset = useCallback(() => {
     resetProgress();
     allFoundShown.current = false;
     setOpenId(null);
     setHintId(null);
     setThreeLoading(false);
+    setThreeFocus("room");
+    setThreePlay(false);
     setIntro("playing");
     showToast(COPY.toast.reset);
   }, [resetProgress, showToast]);
@@ -317,6 +334,8 @@ export default function Room() {
             onReady={onThreeReady}
             onBack={backTo2D}
             focus={threeFocus}
+            play={threePlay}
+            interactive={threePlay && !openId && !panel}
           />
         )}
       </motion.div>
@@ -342,14 +361,29 @@ export default function Room() {
       />
 
       {scene === "3d" && !threeLoading && intro === "done" && !openId && !panel && (
-        <button
-          type="button"
-          onClick={() => setThreeFocus((f) => (f === "room" ? "bed" : "room"))}
-          className="fixed bottom-28 right-4 z-30 rounded-full border border-paper/15 bg-night/75 px-4 py-2 font-ui text-xs text-paper/90 shadow-lg backdrop-blur-md transition hover:bg-night/90 active:scale-95"
-          dir="rtl"
-        >
-          {threeFocus === "room" ? "🐼🦆 على السرير" : "↩️ ارجعي للغرفة"}
-        </button>
+        <div className="fixed bottom-28 right-4 z-30 flex flex-col items-end gap-2" dir="rtl">
+          <button
+            type="button"
+            onClick={toggleThreePlay}
+            aria-pressed={threePlay}
+            className={`rounded-full px-4 py-2 font-ui text-xs shadow-lg backdrop-blur-md transition active:scale-95 ${
+              threePlay
+                ? "border border-paper/15 bg-night/75 text-paper/90 hover:bg-night/90"
+                : "bg-gold text-night hover:bg-gold-light"
+            }`}
+          >
+            {threePlay ? COPY.scene.playExit : COPY.scene.play}
+          </button>
+          {!threePlay && (
+            <button
+              type="button"
+              onClick={() => setThreeFocus((f) => (f === "room" ? "bed" : "room"))}
+              className="rounded-full border border-paper/15 bg-night/75 px-4 py-2 font-ui text-xs text-paper/90 shadow-lg backdrop-blur-md transition hover:bg-night/90 active:scale-95"
+            >
+              {threeFocus === "room" ? COPY.scene.bedFocus : COPY.scene.bedBack}
+            </button>
+          )}
+        </div>
       )}
 
       <Toast toast={toast} />
