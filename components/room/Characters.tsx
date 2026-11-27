@@ -23,17 +23,30 @@ function Heart({ dx }: { dx: number }) {
   );
 }
 
-function Character({ who, left, startAt, delay }: { who: Who; left: number; startAt: number; delay: number }) {
+function Character({
+  who,
+  left,
+  startAt,
+  delay,
+  onTap,
+}: {
+  who: Who;
+  left: number;
+  startAt: number;
+  delay: number;
+  onTap?: (who: Who) => void;
+}) {
   const reduced = useReducedMotion();
   const [i, setI] = useState(startAt);
   const [hearts, setHearts] = useState<{ id: number; dx: number }[]>([]);
   const nextId = useRef(0);
   const expr = EXPRESSIONS[i % EXPRESSIONS.length] ?? "happy";
 
-  function onTap() {
+  function handleTap() {
     const next = (i + 1) % EXPRESSIONS.length;
     setI(next);
     playSfx("click-soft");
+    onTap?.(who);
     if (EXPRESSIONS[next] === "love") {
       const batch = [-26, 0, 26].map((dx) => ({ id: nextId.current++, dx }));
       setHearts((h) => [...h, ...batch]);
@@ -42,22 +55,21 @@ function Character({ who, left, startAt, delay }: { who: Who; left: number; star
   }
 
   return (
-    <div className="absolute" style={{ left: `${left}%`, top: "63%", width: "11.5%" }}>
+    <div className="character group absolute z-10" style={{ left: `${left}%` }}>
       <div
         aria-hidden
-        className="absolute -bottom-[3%] left-1/2 h-[7%] w-[78%] -translate-x-1/2 rounded-[50%] bg-black/30 blur-[3px]"
+        className="absolute -bottom-[4%] left-1/2 h-[6%] w-[80%] -translate-x-1/2 rounded-[50%] bg-black/30 blur-[4px]"
       />
       <motion.button
         type="button"
         aria-label={who === "koka" ? COPY.characters.koka : COPY.characters.loza}
-        onClick={onTap}
-        className="relative block w-full cursor-pointer select-none"
+        onClick={handleTap}
+        className="relative block w-full cursor-pointer select-none drop-shadow-[0_10px_18px_rgba(0,0,0,.35)]"
         style={{ transformOrigin: "50% 100%" }}
-        animate={reduced ? undefined : { scaleY: [1, 1.025, 1] }}
-        transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut", delay }}
+        animate={reduced ? undefined : { scaleY: [1, 1.025, 1], y: [0, -2, 0] }}
+        transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut", delay }}
         whileTap={{ scale: 0.96 }}
       >
-        {/* الثلاث تعبيرات متحمّلين مسبقًا — بنبدّل الشفافية بس */}
         {EXPRESSIONS.map((e, k) => (
           <img
             key={e}
@@ -74,15 +86,18 @@ function Character({ who, left, startAt, delay }: { who: Who; left: number; star
           ))}
         </AnimatePresence>
       </motion.button>
+      <span className="pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-night/75 px-2 py-0.5 font-ui text-[10px] text-paper/90 opacity-0 transition-opacity group-hover:opacity-100">
+        {who === "koka" ? COPY.characters.koka : COPY.characters.loza}
+      </span>
     </div>
   );
 }
 
-export default function Characters() {
+export default function Characters({ onTap }: { onTap?: (who: Who) => void }) {
   return (
     <>
-      <Character who="koka" left={37} startAt={0} delay={0} />
-      <Character who="loza" left={51} startAt={1} delay={0.9} />
+      <Character who="koka" left={36.5} startAt={0} delay={0} onTap={onTap} />
+      <Character who="loza" left={50} startAt={1} delay={0.9} onTap={onTap} />
     </>
   );
 }

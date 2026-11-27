@@ -3,6 +3,9 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {
+    const immutable = [
+      { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+    ];
     return [
       {
         source: "/(.*)",
@@ -13,9 +16,17 @@ const nextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
         ],
       },
+      { source: "/fonts/(.*)", headers: immutable },
+      { source: "/room/(.*)", headers: immutable },
+      { source: "/book/(.*)", headers: immutable },
+      { source: "/stickers/(.*)", headers: immutable },
+      { source: "/sfx/(.*)", headers: immutable },
+      { source: "/music/(.*)", headers: immutable },
+      { source: "/models/(.*)", headers: immutable },
+      { source: "/icons/(.*)", headers: immutable },
       {
-        source: "/fonts/(.*)",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+        source: "/photos/(.*)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
       },
     ];
   },

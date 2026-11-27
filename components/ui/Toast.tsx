@@ -6,7 +6,7 @@ export type ToastData = { id: number; text: string; sub?: string };
 
 export default function Toast({ toast }: { toast: ToastData | null }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[max(2rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-4" dir="rtl">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[max(6.5rem,calc(env(safe-area-inset-bottom)+5.75rem))] z-30 flex justify-center px-4" dir="rtl">
       <AnimatePresence>
         {toast && (
           <motion.div

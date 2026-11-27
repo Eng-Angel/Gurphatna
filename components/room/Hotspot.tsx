@@ -14,34 +14,43 @@ type Props = {
 };
 
 export default function Hotspot({ h, index, found, hint, debug, reduced, onOpen }: Props) {
-  const pulsing = !reduced && (!found || hint);
+  const showDot = h.kind === "feature" && !found;
 
   return (
     <button
       type="button"
       aria-label={h.label}
+      title={h.label}
       onClick={() => onOpen(h)}
-      className="group absolute cursor-pointer rounded-2xl before:absolute before:-inset-2 before:content-['']"
+      className="group absolute z-20 cursor-pointer rounded-xl outline-none"
       style={{ left: `${h.x}%`, top: `${h.y}%`, width: `${h.w}%`, height: `${h.h}%` }}
     >
-      {pulsing && (
+      {/* إطار يظهر عند المرور أو التركيز */}
+      <span className="pointer-events-none absolute inset-0 rounded-xl border border-transparent bg-transparent transition duration-200 group-hover:border-gold/70 group-hover:bg-gold/10 group-focus-visible:border-gold group-focus-visible:bg-gold/10" />
+
+      {/* نقطة صغيرة تدل إن الحاجة دي تفتح — من غير ما تشوّه الرسمة */}
+      {showDot && !hint && (
+        <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+          <span
+            className="block h-2 w-2 rounded-full bg-gold-light shadow-[0_0_12px_4px_rgba(232,192,122,.45)] animate-twinkle"
+            style={{ animationDelay: `${(index % 5) * 0.35}s` }}
+          />
+        </span>
+      )}
+
+      {/* تلميح الخمول */}
+      {hint && (
         <motion.span
           aria-hidden
-          className={`pointer-events-none absolute inset-0 rounded-2xl border-2 ${hint ? "border-gold bg-gold/15" : "border-gold/70"}`}
-          animate={{ scale: hint ? [1, 1.14, 1] : [1, 1.1], opacity: hint ? [0.9, 0.35, 0.9] : [0.5, 0] }}
-          transition={
-            hint
-              ? { duration: 1.6, repeat: Infinity, ease: "easeInOut" }
-              : { duration: 1.4, repeat: Infinity, repeatDelay: 3.6, delay: index * 0.45, ease: "easeOut" }
-          }
+          className="pointer-events-none absolute inset-0 rounded-xl border-2 border-gold bg-gold/15"
+          animate={{ scale: [1, 1.05, 1], opacity: [0.9, 0.45, 0.9] }}
+          transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
         />
       )}
 
-      <span
-        dir="rtl"
-        className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-night/90 px-3 py-1 font-ui text-sm text-paper opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-      >
-        {h.label}
+      {/* اسم العنصر */}
+      <span className="pointer-events-none absolute -top-9 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-night/90 px-3 py-1 font-ui text-xs text-paper opacity-0 shadow-lg ring-1 ring-paper/10 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+        {h.icon} {h.label}
       </span>
 
       {debug && (

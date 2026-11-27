@@ -1,32 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { useStore, type RoomMode } from "@/lib/store";
 
-export type RoomMode = "day" | "night";
-
-function modeFromClock(): RoomMode {
-  const h = new Date().getHours();
-  return h >= 6 && h < 18 ? "day" : "night";
+/** الغرفة نهار/ليل — الوضع محفوظ مع باقي إعدادات الغرفة. */
+export function useRoomMode(): { mode: RoomMode; toggle: () => void } {
+  const mode = useStore((s) => s.mode);
+  const toggle = useStore((s) => s.toggleMode);
+  return { mode, toggle };
 }
 
-/** النهار/الليل حسب ساعة الجهاز. للتجربة: ?mode=night أو ?mode=day */
-export function useRoomMode(): RoomMode | null {
-  const [mode, setMode] = useState<RoomMode | null>(null);
-  useEffect(() => {
-    const forced = new URLSearchParams(window.location.search).get("mode");
-    if (forced === "day" || forced === "night") {
-      setMode(forced);
-      return;
-    }
-    setMode(modeFromClock());
-    const t = setInterval(() => setMode(modeFromClock()), 60_000);
-    return () => clearInterval(t);
-  }, []);
-  return mode;
-}
-
-export default function DayNight({ mode }: { mode: RoomMode | null }) {
+export default function DayNight({ mode }: { mode: RoomMode }) {
   const reduced = useReducedMotion();
   const night = mode === "night";
 
@@ -37,15 +21,17 @@ export default function DayNight({ mode }: { mode: RoomMode | null }) {
         alt=""
         draggable={false}
         decoding="async"
-        className="absolute inset-0 h-full w-full select-none transition-opacity duration-[1400ms]"
-        style={{ opacity: mode === "day" ? 1 : 0 }}
+        loading="lazy"
+        className="absolute inset-0 h-full w-full select-none object-cover transition-opacity duration-[1400ms] ease-soft"
+        style={{ opacity: night ? 0 : 1 }}
       />
       <img
         src="/room/night.webp"
         alt=""
         draggable={false}
         decoding="async"
-        className="absolute inset-0 h-full w-full select-none transition-opacity duration-[1400ms]"
+        fetchPriority="high"
+        className="absolute inset-0 h-full w-full select-none object-cover transition-opacity duration-[1400ms] ease-soft"
         style={{ opacity: night ? 1 : 0 }}
       />
 
@@ -55,11 +41,26 @@ export default function DayNight({ mode }: { mode: RoomMode | null }) {
           aria-hidden
           className="pointer-events-none absolute rounded-full mix-blend-screen"
           style={{
-            left: "27%", top: "22%", width: "16%", aspectRatio: "1",
-            background: "radial-gradient(circle, rgba(255,190,90,0.55) 0%, rgba(255,190,90,0) 65%)",
+            left: "30%",
+            top: "30%",
+            width: "20%",
+            aspectRatio: "1",
+            background: "radial-gradient(circle, rgba(255,196,110,0.5) 0%, rgba(255,196,110,0) 66%)",
           }}
-          animate={reduced ? undefined : { opacity: [0.55, 0.9, 0.55] }}
-          transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
+          animate={reduced ? undefined : { opacity: [0.5, 0.85, 0.5], scale: [0.96, 1.04, 0.96] }}
+          transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
+        />
+      )}
+
+      {/* شمس النهار */}
+      {!night && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 mix-blend-soft-light"
+          style={{
+            background:
+              "radial-gradient(60% 55% at 72% 18%, rgba(255,228,160,0.55) 0%, rgba(255,228,160,0) 60%)",
+          }}
         />
       )}
     </>

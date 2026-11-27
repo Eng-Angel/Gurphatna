@@ -5,12 +5,14 @@ export type SfxName =
   | "twinkle" | "ding" | "boot-chime" | "type";
 
 const AMBIENT_SRC = "/music/ambient-room.mp3";
+const AMBIENT_VOLUME = 0.75;
 
 type Entry = { howl: Howl; ok: boolean | null };
 
 const cache = new Map<string, Entry>();
 let armed = false;
 let ambientWanted = false;
+let ambient: Entry | null = null;
 
 function entry(src: string, opts: { loop?: boolean; volume?: number } = {}): Entry {
   const existing = cache.get(src);
@@ -47,9 +49,21 @@ export function playSfx(name: SfxName) {
 export function startAmbient() {
   ambientWanted = true;
   if (!armed) return;
-  const e = entry(AMBIENT_SRC, { loop: true, volume: 0.3 });
-  if (e.ok === false || e.howl.playing()) return;
-  e.howl.play();
+  ambient = entry(AMBIENT_SRC, { loop: true, volume: AMBIENT_VOLUME });
+  if (ambient.ok === false || ambient.howl.playing()) return;
+  ambient.howl.play();
+}
+
+/** بنوقف الأمبيانس مؤقتًا وقت تشغيل أغنية الأسطوانة. */
+export function pauseAmbient() {
+  ambient?.howl.pause();
+}
+
+export function resumeAmbient() {
+  if (!ambientWanted) return;
+  ambient = entry(AMBIENT_SRC, { loop: true, volume: AMBIENT_VOLUME });
+  if (ambient.ok === false) return;
+  if (!ambient.howl.playing()) ambient.howl.play();
 }
 
 export function setMuted(muted: boolean) {

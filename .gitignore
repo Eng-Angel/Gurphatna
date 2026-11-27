@@ -1,7 +1,9 @@
 node_modules
 .next
+.npm-cache
 .env*.local
 .env
 *.tsbuildinfo
 next-env.d.ts
 .vercel
+*.log

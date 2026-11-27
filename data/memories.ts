@@ -30,7 +30,7 @@ export const CINEMA_MEMORIES: Memory[] = [
     id: "video1",
     type: "video",
     src: "/photos/video1.mp4",
-    poster: "/photos/video1-poster.jpg",
+    poster: "/photos/video1-poster.webp",
     caption: "فيديو أول",
   },
   {
@@ -39,5 +39,19 @@ export const CINEMA_MEMORIES: Memory[] = [
     src: "/photos/video2.mp4",
     poster: "/photos/video2-poster.jpg",
     caption: "فيديو تاني",
+  },
+  {
+    id: "video3",
+    type: "video",
+    src: "/photos/video3.mp4",
+    poster: "/photos/photo1.jpg",
+    caption: "فيديو ثالث",
+  },
+  {
+    id: "video4",
+    type: "video",
+    src: "/photos/video4.mp4",
+    poster: "/photos/photo2.jpg",
+    caption: "فيديو رابع",
   },
 ];
