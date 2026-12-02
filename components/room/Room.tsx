@@ -20,11 +20,12 @@ import SceneAudio from "./SceneAudio";
 import TopBar from "./TopBar";
 import Dock from "./Dock";
 import AchievementsPanel from "./AchievementsPanel";
+import JournalPanel from "./JournalPanel";
 import HelpPanel from "./HelpPanel";
+import { useQuestTracker } from "@/lib/useQuests";
 import Toast, { type ToastData } from "@/components/ui/Toast";
 import FeatureContent from "./FeatureContent";
 import Room2D from "./Room2D";
-import type { ThreeFocus } from "./Room3D";
 
 const Room3D = dynamic(() => import("./Room3D"), { ssr: false });
 
@@ -43,9 +44,9 @@ const KONAMI = [
   "ArrowRight",
 ];
 
-type Panel = "achievements" | "help" | null;
+type Panel = "achievements" | "journal" | "help" | null;
 
-export default function Room() {
+export default function Room({ loveMessage }: { loveMessage: string }) {
   const mounted = useMounted();
   const reduced = useReducedMotion() ?? false;
   const { mode, toggle: toggleMode } = useRoomMode();
@@ -61,6 +62,7 @@ export default function Room() {
   const threeHintSeen = useStore((s) => s.threeHintSeen);
   const setThreeHintSeen = useStore((s) => s.setThreeHintSeen);
   const resetProgress = useStore((s) => s.resetProgress);
+  const discover = useStore((s) => s.discover);
 
   const lastTouch = useRef(Date.now());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -73,10 +75,7 @@ export default function Room() {
   const [panel, setPanel] = useState<Panel>(null);
   const [hintId, setHintId] = useState<HotspotId | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
-  const [threeLoading, setThreeLoading] = useState(false);
-  const [threeFocus, setThreeFocus] = useState<ThreeFocus>("room");
-  const [threePlay, setThreePlay] = useState(false);
-  const playHintShown = useRef(false);
+  const [threeLoading, setThreeLoading] = useState(scene === "3d");
 
   const found = useMemo(
     () => new Set(achievements.filter((a) => a.startsWith(FOUND_PREFIX)).map((a) => a.slice(FOUND_PREFIX.length))),
@@ -93,6 +92,13 @@ export default function Room() {
     setToast({ id: Date.now(), text, sub });
     toastTimer.current = setTimeout(() => setToast(null), 3600);
   }, []);
+
+  useQuestTracker(
+    useCallback(
+      (title: string) => showToast(COPY.journal.newQuest(title), COPY.toast.newFound),
+      [showToast]
+    )
+  );
 
   // قراءة الـ query + تحديد هل المشهد الافتتاحي يتعرض
   useEffect(() => {
@@ -111,8 +117,11 @@ export default function Room() {
   const finishIntro = useCallback(() => {
     setIntro("done");
     setIntroSeen();
+    // The final CTA opens the existing GHORFTNA 3D room.
+    setScene("3d");
+    if (scene !== "3d") setThreeLoading(true);
     lastTouch.current = Date.now();
-  }, [setIntroSeen]);
+  }, [scene, setIntroSeen, setScene]);
 
   const closeFeature = useCallback(() => setOpenId(null), []);
 
@@ -122,6 +131,7 @@ export default function Room() {
       setHintId(null);
       setPanel(null);
       playSfx(h.sfx);
+      discover(h.kind === "egg" ? `egg:${h.id}` : `feature:${h.id}`);
 
       if (h.kind === "egg") {
         const isNew = unlock(FOUND_PREFIX + h.id);
@@ -134,13 +144,14 @@ export default function Room() {
       setOpenId(h.id);
       if (isNew) window.setTimeout(() => playSfx("ding"), 350);
     },
-    [unlock, showToast],
+    [discover, unlock, showToast],
   );
 
   const openFromDock = useCallback(
     (h: HotspotData) => {
       if (h.kind === "feature") {
         const isNew = unlock(FOUND_PREFIX + h.id);
+        discover(`feature:${h.id}`);
         setOpenId(h.id);
         setPanel(null);
         lastTouch.current = Date.now();
@@ -150,7 +161,7 @@ export default function Room() {
       }
       openHotspot(h);
     },
-    [openHotspot, unlock],
+    [discover, openHotspot, unlock],
   );
 
   const navigateFeature = useCallback(
@@ -159,6 +170,7 @@ export default function Room() {
       if (!h) return;
       if (h.kind === "feature") {
         unlock(FOUND_PREFIX + h.id);
+        discover(`feature:${h.id}`);
         setOpenId(h.id);
         lastTouch.current = Date.now();
         playSfx(h.sfx);
@@ -166,7 +178,7 @@ export default function Room() {
         openHotspot(h);
       }
     },
-    [openHotspot, unlock],
+    [discover, openHotspot, unlock],
   );
 
   const openPanel = useCallback((next: Exclude<Panel, null>) => {
@@ -175,8 +187,6 @@ export default function Room() {
   }, []);
 
   const toggleSceneMode = useCallback(() => {
-    setThreeFocus("room");
-    setThreePlay(false);
     if (scene === "2d") {
       setScene("3d");
       setThreeLoading(true);
@@ -190,8 +200,6 @@ export default function Room() {
   const backTo2D = useCallback(() => {
     setScene("2d");
     setThreeLoading(false);
-    setThreeFocus("room");
-    setThreePlay(false);
     lastTouch.current = Date.now();
   }, [setScene]);
 
@@ -203,25 +211,12 @@ export default function Room() {
     }
   }, [setThreeHintSeen, showToast, threeHintSeen]);
 
-  const toggleThreePlay = useCallback(() => {
-    const next = !threePlay;
-    setThreePlay(next);
-    setThreeFocus("room");
-    lastTouch.current = Date.now();
-    if (next && !playHintShown.current) {
-      playHintShown.current = true;
-      showToast(COPY.scene.playHint, COPY.scene.playTitle);
-    }
-  }, [showToast, threePlay]);
-
   const doReset = useCallback(() => {
     resetProgress();
     allFoundShown.current = false;
     setOpenId(null);
     setHintId(null);
     setThreeLoading(false);
-    setThreeFocus("room");
-    setThreePlay(false);
     setIntro("playing");
     showToast(COPY.toast.reset);
   }, [resetProgress, showToast]);
@@ -327,15 +322,9 @@ export default function Room() {
               const hotspot = HOTSPOTS.find((item) => item.id === id);
               if (hotspot) openHotspot(hotspot);
             }}
-            onCompanion={(id) => {
-              playSfx("click-soft");
-              showToast(id === "panda" ? COPY.scene.panda : COPY.scene.duck);
-            }}
             onReady={onThreeReady}
             onBack={backTo2D}
-            focus={threeFocus}
-            play={threePlay}
-            interactive={threePlay && !openId && !panel}
+            interactive={intro === "done" && !threeLoading && !openId && !panel}
           />
         )}
       </motion.div>
@@ -350,40 +339,29 @@ export default function Room() {
         onToggleSound={toggleSound}
         onHelp={() => openPanel("help")}
         onAchievements={() => openPanel("achievements")}
+        onJournal={() => openPanel("journal")}
       />
 
-      <Dock
-        found={found}
-        activeId={openId}
-        scene={scene}
-        onOpen={openFromDock}
-        onToggleScene={toggleSceneMode}
-      />
+      {scene === "2d" && (
+        <Dock
+          found={found}
+          activeId={openId}
+          scene={scene}
+          onOpen={openFromDock}
+          onToggleScene={toggleSceneMode}
+        />
+      )}
 
       {scene === "3d" && !threeLoading && intro === "done" && !openId && !panel && (
-        <div className="fixed bottom-28 right-4 z-30 flex flex-col items-end gap-2" dir="rtl">
-          <button
-            type="button"
-            onClick={toggleThreePlay}
-            aria-pressed={threePlay}
-            className={`rounded-full px-4 py-2 font-ui text-xs shadow-lg backdrop-blur-md transition active:scale-95 ${
-              threePlay
-                ? "border border-paper/15 bg-night/75 text-paper/90 hover:bg-night/90"
-                : "bg-gold text-night hover:bg-gold-light"
-            }`}
-          >
-            {threePlay ? COPY.scene.playExit : COPY.scene.play}
-          </button>
-          {!threePlay && (
-            <button
-              type="button"
-              onClick={() => setThreeFocus((f) => (f === "room" ? "bed" : "room"))}
-              className="rounded-full border border-paper/15 bg-night/75 px-4 py-2 font-ui text-xs text-paper/90 shadow-lg backdrop-blur-md transition hover:bg-night/90 active:scale-95"
-            >
-              {threeFocus === "room" ? COPY.scene.bedFocus : COPY.scene.bedBack}
-            </button>
-          )}
-        </div>
+        <button
+          type="button"
+          data-room-chrome=""
+          onClick={backTo2D}
+          className="fixed bottom-4 left-4 z-30 rounded-full border border-paper/15 bg-night/75 px-4 py-2 font-ui text-xs text-paper/90 shadow-lg backdrop-blur-md transition hover:bg-night/90 active:scale-95"
+          dir="rtl"
+        >
+          {COPY.scene.switchTo2D}
+        </button>
       )}
 
       <Toast toast={toast} />
@@ -410,6 +388,7 @@ export default function Room() {
       </Overlay>
 
       <AchievementsPanel open={panel === "achievements"} onClose={() => setPanel(null)} />
+      <JournalPanel open={panel === "journal"} onClose={() => setPanel(null)} />
       <HelpPanel
         open={panel === "help"}
         onClose={() => setPanel(null)}
@@ -456,7 +435,7 @@ export default function Room() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {intro === "playing" && <IntroScene key="intro" onDone={finishIntro} />}
+        {intro === "playing" && <IntroScene key="intro" message={loveMessage} onDone={finishIntro} />}
       </AnimatePresence>
     </main>
   );

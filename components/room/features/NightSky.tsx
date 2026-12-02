@@ -33,6 +33,7 @@ const BG_STARS = (() => {
 
 export default function NightSky() {
   const unlock = useStore((s) => s.unlock);
+  const discover = useStore((s) => s.discover);
   const reduced = useReducedMotion() ?? false;
   const [seen, setSeen] = useState<Set<string>>(() => new Set());
   const [active, setActive] = useState<SkyMemory | null>(null);
@@ -43,6 +44,7 @@ export default function NightSky() {
 
   const open = (m: SkyMemory) => {
     setActive(m);
+    discover(`sky:${m.id}`);
     playSfx("twinkle");
     setSeen((prev) => {
       if (prev.has(m.id)) return prev;

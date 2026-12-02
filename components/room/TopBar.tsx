@@ -13,6 +13,7 @@ type Props = {
   onToggleSound: () => void;
   onHelp: () => void;
   onAchievements: () => void;
+  onJournal: () => void;
 };
 
 function RoundButton({
@@ -50,9 +51,10 @@ export default function TopBar({
   onToggleSound,
   onHelp,
   onAchievements,
+  onJournal,
 }: Props) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-30 px-3 safe-top">
+    <div data-room-chrome="" className="pointer-events-none fixed inset-x-0 top-0 z-30 px-3 safe-top">
       <div className="pointer-events-auto mx-auto flex max-w-6xl items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <RoundButton
@@ -98,7 +100,14 @@ export default function TopBar({
           <span className="mt-0.5 font-ui text-[9px] tracking-[0.35em] text-gold-light/70">GHURFATNA</span>
         </div>
 
-        <AchievementCounter found={found} total={total} onClick={onAchievements} />
+        <div className="flex items-center gap-2">
+          <RoundButton label={COPY.journal.open} onClick={onJournal}>
+            <span className="font-ui text-base leading-none" aria-hidden>
+              📔
+            </span>
+          </RoundButton>
+          <AchievementCounter found={found} total={total} onClick={onAchievements} />
+        </div>
       </div>
     </div>
   );

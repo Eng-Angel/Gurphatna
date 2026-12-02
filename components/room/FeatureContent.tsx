@@ -17,11 +17,15 @@ type Props = { id: HotspotId; onClose: () => void; onNavigate?: (id: HotspotId) 
 
 export default function FeatureContent({ id, onNavigate }: Props) {
   const unlock = useStore((s) => s.unlock);
+  const discover = useStore((s) => s.discover);
 
   useEffect(() => {
-    if (id === "book") unlock("opened_book");
+    if (id === "book") {
+      unlock("opened_book");
+      discover("book:opened");
+    }
     if (id === "computer") unlock("terminal");
-  }, [id, unlock]);
+  }, [discover, id, unlock]);
 
   if (id === "book") return <Flipbook />;
   if (id === "polaroids") return <Gallery />;

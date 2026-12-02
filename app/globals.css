@@ -82,6 +82,48 @@ textarea {
   border-radius: 8px;
 }
 
+/* ---------- Cinematic introduction ---------- */
+.cinematic-particle {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--gold-light), transparent 72%);
+  box-shadow: 0 0 14px rgba(232, 192, 122, 0.55);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation-name: cinematic-drift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  pointer-events: none;
+}
+
+@keyframes cinematic-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.55);
+  }
+  18% {
+    opacity: 0.72;
+  }
+  52% {
+    opacity: 0.92;
+    transform: translate3d(12px, -18px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-10px, -42px, 0) scale(0.65);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-particle {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    opacity: 0.18 !important;
+  }
+}
+
 /* ---------- Helpers ---------- */
 .no-scrollbar {
   scrollbar-width: none;
@@ -202,6 +244,10 @@ textarea {
   20% { opacity: 1; }
   100% { transform: translateY(-120px) scale(1.1); opacity: 0; }
 }
+@keyframes koka-bubble {
+  from { opacity: 0; transform: translateY(8px) scale(0.88); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 
 .animate-float-soft { animation: float-soft 5s ease-in-out infinite; }
 .animate-twinkle { animation: twinkle 2.8s ease-in-out infinite; }
@@ -224,4 +270,31 @@ textarea {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---------- سطح مكتب الكمبيوتر ---------- */
+@keyframes ghurfatna-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-desktop-frame] * {
+    animation-duration: 0.01ms !important;
+  }
+}
+
+[data-room-chrome] {
+  transition: opacity 0.25s ease;
+}
+
+/* جوه الكمبيوتر: واجهة الغرفة تختفي عشان الشاشة تبقى هي كل حاجة */
+body[data-computer="open"] [data-room-chrome] {
+  opacity: 0;
+  pointer-events: none;
 }

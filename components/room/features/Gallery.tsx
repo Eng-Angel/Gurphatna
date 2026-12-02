@@ -11,6 +11,7 @@ import { playSfx } from "@/lib/sound";
 
 export default function Gallery({ video = false }: { video?: boolean }) {
   const unlock = useStore((s) => s.unlock);
+  const discover = useStore((s) => s.discover);
   const items = useMemo(() => (video ? CINEMA_MEMORIES : MEMORIES), [video]);
   const [active, setActive] = useState(0);
   const [seen, setSeen] = useState<Set<number>>(() => new Set());
@@ -58,12 +59,19 @@ export default function Gallery({ video = false }: { video?: boolean }) {
   }, [video]);
 
   useEffect(() => {
+    // أول صورة بتتفتح بتتسجل كاكتشاف حتى لو الصورة لسه ما اتحمّلتش.
+    if (item) discover(`${video ? "video" : "photo"}:${item.id}`);
+  }, [discover, item, video]);
+
+  useEffect(() => {
     if (items.length > 0 && seen.size === items.length) {
       unlock(video ? "watched_videos" : "saw_all_photos");
     }
   }, [items.length, seen, unlock, video]);
 
   const mark = (index: number) => {
+    const entry = items[index];
+    if (entry) discover(`${video ? "video" : "photo"}:${entry.id}`);
     setSeen((prev) => {
       if (prev.has(index)) return prev;
       const next = new Set(prev);

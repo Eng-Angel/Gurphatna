@@ -25,6 +25,15 @@ export const ACHIEVEMENTS: Achievement[] = [
   { key: "night_owl", title: "بومة الليل", description: "دخلتي بين ١٢ و١٢:١٠", hint: "وقت السهر", icon: "🦉" },
   { key: "konami", title: "مدمنة ألعاب", description: "السر المخفي", hint: "جرّبي ↑↑↓↓←→←→", icon: "🎮" },
   { key: "all_found", title: "الباب مفتوح", description: "كل أركان الغرفة", hint: "اكتشفي كل حاجة", icon: "🚪" },
+
+  // مكافآت دفتر المهام — بتتفتح لوحدها لما المهمة تخلص
+  { key: "quest_little-discovery", title: "عين صايعة", description: "خلصتي مهمة اكتشاف صغير", hint: "دوّري على الحاجات المخفية", icon: "🔍" },
+  { key: "quest_old-memories", title: "قلب مليان صور", description: "خلصتي مهمة ذكريات قديمة", hint: "شوفي صور الحيطة", icon: "🖼️" },
+  { key: "quest_little-library", title: "قارئة", description: "خلصتي مهمة المكتبة الصغيرة", hint: "افتحي الكتاب", icon: "📖" },
+  { key: "quest_missing-stars", title: "جامعة نجوم", description: "خلصتي مهمة النجوم الضايعة", hint: "اجمعي النجوم الخمسة", icon: "⭐" },
+  { key: "quest_little-surprise", title: "محظوظة", description: "خلصتي مهمة مفاجأة صغيرة", hint: "اكشطي كارت الحظ", icon: "🎟️" },
+  { key: "quest_where-is-koka", title: "أنا وكوكا", description: "خلصتي مهمة فين كوكا", hint: "احضني كوكا", icon: "🧸" },
+  { key: "quest_night-explorer", title: "ساهرة", description: "خلصتي مهمة مستكشفة الليل", hint: "لفّي الغرفة بالليل", icon: "🌙" },
 ];
 
 export const ACHIEVEMENT_KEYS = ACHIEVEMENTS.map((a) => a.key);
