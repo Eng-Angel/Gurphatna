@@ -250,6 +250,12 @@ function PersonalMessage({
   const wordStagger = reduced ? 0 : WORD_STAGGER_S;
   let wordIndex = 0;
 
+  // زر الخروج يظهر بعد لحظة قصيرة من ظهور الرسالة، والمستخدم يقدر يضغط عليه وقت ما يشاء
+  useEffect(() => {
+    const t = window.setTimeout(() => setMessageFinished(true), reduced ? 300 : 1000);
+    return () => window.clearTimeout(t);
+  }, []);
+
   return (
     <motion.div
       key="scene-personal-message"
@@ -272,7 +278,6 @@ function PersonalMessage({
           <div className="max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-[calc(2rem-0.375rem)] bg-night-soft/78 p-5 shadow-[0_30px_90px_-40px_rgba(0,0,0,.9),inset_0_1px_1px_rgba(255,255,255,.08)] ring-1 ring-paper/10 backdrop-blur-md sm:p-8">
             <motion.div
               className="space-y-5"
-              onAnimationComplete={() => setMessageFinished(true)}
             >
               {paragraphs.map((paragraph, index) => {
                 const hasLatin = /[A-Za-z]/.test(paragraph);
