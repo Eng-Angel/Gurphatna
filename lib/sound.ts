@@ -22,27 +22,6 @@ let ambient: Entry | null = null;
 
 let introMusic: Howl | null = null;
 let introWanted = false;
-let introPrimed = false;
-let introGestureBound = false;
-let cancelIntroPrime: (() => void) | null = null;
-
-function entry(src: string, opts: { loop?: boolean; volume?: number } = {}): Entry {
-  const existing = cache.get(src);
-  if (existing) return existing;
-  const e = { ok: null } as Entry;
-  e.howl = new Howl({
-    src: [src],
-    loop: opts.loop ?? false,
-    volume: opts.volume ?? 0.6,
-    preload: true,
-    onload: () => { e.ok = true; },
-    // ملف ناقص؟ نسكت وما نكسرش الموقع
-    onloaderror: () => { e.ok = false; },
-    onplayerror: () => { e.ok = false; },
-  });
-  cache.set(src, e);
-  return e;
-}
 
 /** الصوت ما بيشتغل قبل أول لمسة (قيود الموبايل). */
 export function armAudio() {
@@ -72,37 +51,80 @@ export function startAmbient() {
   ambient.howl.play();
 }
 
-function ensureIntroMusic(): Howl {
-  if (introMusic) return introMusic;
-
-  const howl = new Howl({
-    src: [EHSASY_MAAK_SRC],
-    volume: INTRO_VOLUME,
-    html5: true,
+function entry(src: string, opts: { loop?: boolean; volume?: number } = {}): Entry {
+  const existing = cache.get(src);
+  if (existing) return existing;
+  const e = { ok: null } as Entry;
+  e.howl = new Howl({
+    src: [src],
+    loop: opts.loop ?? false,
+    volume: opts.volume ?? 0.6,
     preload: true,
-    // Browsers can still reject playback (autoplay policy / suspended context).
-    // In that case retry on the next real user interaction.
-    onplayerror: () => {
-      if (introMusic === howl && introWanted) bindIntroGesture();
-    },
+    onload: () => { e.ok = true; },
+    // ملف ناقص؟ نسكت وما نكسرش الموقع
+    onloaderror: () => { e.ok = false; },
+    onplayerror: () => { e.ok = false; },
   });
+  cache.set(src, e);
+  return e;
+}
 
-  introMusic = howl;
-  return howl;
+/**
+ * إحساسي معاك تبدأ مع فتح الستارة، وتكون قبل موسيقى الغرفة.
+ * بنشغّلها فوراً، ولو المتصفح منع التشغيل لسبب autoplay policy،
+ * الأغنية هتبدأ من أول لمسة تالية على الصفحة.
+ */
+export function startIntroMusic() {
+  introWanted = true;
+  armAudio();
+  pauseAmbient();
+
+  if (!introMusic) {
+    introMusic = new Howl({
+      src: [EHSASY_MAAK_SRC],
+      volume: INTRO_VOLUME,
+      html5: true,
+      preload: true,
+      onplayerror: () => {
+        // لو المتصفح منع التشغيل، berhinta أي لمسة تالية لتشغيلها.
+        if (introMusic && introWanted) {
+          bindIntroGesture();
+        }
+      },
+    });
+  }
+
+  introMusic.volume(INTRO_VOLUME);
+  introMusic.play();
+
+  bindIntroGesture();
+}
+
+/** تنهي أغنية المقدمة وتعيد الغرفة للموسيقى المعتادة. */
+export function stopIntroMusic() {
+  introWanted = false;
+  removeIntroGesture();
+
+  if (introMusic) {
+    introMusic.stop();
+    introMusic.unload();
+    introMusic = null;
+  }
+  resumeAmbient();
 }
 
 function handleIntroGesture() {
   removeIntroGesture();
-  if (!introWanted) return;
-  const howl = ensureIntroMusic();
-  howl.volume(INTRO_VOLUME);
-  if (!howl.playing()) howl.play();
+  if (!introWanted || !introMusic) return;
+  introMusic.volume(INTRO_VOLUME);
+  introMusic.play();
 }
+
+let introGestureBound = false;
 
 function bindIntroGesture() {
   if (introGestureBound || typeof window === "undefined") return;
   introGestureBound = true;
-  // Capture phase so the retry runs before scene handlers can move on.
   window.addEventListener("pointerdown", handleIntroGesture, true);
   window.addEventListener("keydown", handleIntroGesture, true);
   window.addEventListener("touchstart", handleIntroGesture, true);
@@ -114,67 +136,6 @@ function removeIntroGesture() {
   window.removeEventListener("pointerdown", handleIntroGesture, true);
   window.removeEventListener("keydown", handleIntroGesture, true);
   window.removeEventListener("touchstart", handleIntroGesture, true);
-}
-
-/**
- * يفتح قفل تشغيل أغنية المقدمة جوه أول لمسة حقيقية.
- * iOS/Safari بيمنع تشغيل HTML5 audio بعد كده لو العنصر نفسه مااتشغلش قبل كده،
- * فبنشغّله بصوت صفر لثانية ونوقفه — من غير أي صوت مسموع.
- */
-export function primeIntroMusic() {
-  if (typeof window === "undefined" || introPrimed) return;
-
-  const howl = ensureIntroMusic();
-  introPrimed = true;
-  const previousVolume = howl.volume();
-  howl.volume(0);
-
-  let introSoundId = 0;
-  let restored = false;
-  const restore = () => {
-    if (restored) return;
-    restored = true;
-    howl.off("play", restore, introSoundId);
-    howl.pause(introSoundId);
-    howl.seek(0, introSoundId);
-    howl.volume(previousVolume);
-    if (cancelIntroPrime === restore) cancelIntroPrime = null;
-  };
-
-  introSoundId = howl.play();
-  cancelIntroPrime = restore;
-  howl.once("play", restore, introSoundId);
-}
-
-/** إحساسي معاك تبدأ مع فتح الستارة، وتكون قبل موسيقى الغرفة. */
-export function startIntroMusic() {
-  introWanted = true;
-  armAudio();
-  pauseAmbient();
-
-  const howl = ensureIntroMusic();
-  cancelIntroPrime?.();
-  howl.volume(INTRO_VOLUME);
-  if (!howl.playing()) howl.play();
-
-  // If autoplay is blocked, the next tap/keypress starts the song immediately.
-  bindIntroGesture();
-}
-
-/** تنهي أغنية المقدمة وتعيد الغرفة للموسيقى المعتادة. */
-export function stopIntroMusic() {
-  introWanted = false;
-  cancelIntroPrime?.();
-  cancelIntroPrime = null;
-  removeIntroGesture();
-
-  if (introMusic) {
-    introMusic.stop();
-    introMusic.unload();
-    introMusic = null;
-  }
-  introPrimed = false;
-  resumeAmbient();
 }
 
 /** بنوقف الأمبيانس مؤقتًا وقت تشغيل أغنية الأسطوانة. */

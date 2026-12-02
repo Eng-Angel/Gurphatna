@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import StarField, { type StarFieldHandle } from "@/components/gate/StarField";
 import { COPY } from "@/data/copy";
 import { useStore } from "@/lib/store";
-import { armAudio, primeIntroMusic } from "@/lib/sound";
+import { armAudio } from "@/lib/sound";
 
 type Status = "idle" | "checking" | "wrong" | "locked" | "error" | "success";
 
@@ -50,9 +50,8 @@ function PasswordGate() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (busy || digits.length < 6) return;
-    // Unlock Web Audio and the intro track during the actual submit gesture.
+    // Unlock Web Audio during the actual submit gesture.
     armAudio();
-    primeIntroMusic();
     setStatus("checking");
 
     try {
