@@ -115,7 +115,7 @@ Evidence files (audit-only, not part of the commit):
 | `npx tsc --noEmit --incremental false` | Passed (exit 0). |
 | `git diff --check` | No whitespace errors. |
 | Targeted fresh/video/song/desktop test | 39/39 passed. |
-| `npm run build` | Not run: it would overwrite `.next` and disrupt the primary agent's running `next dev` server. |
+| `npm run build` | Passed in an isolated `git archive HEAD` copy (Next.js 15.5.27; compiled successfully, 14/14 static pages). The primary agent's running `.next` was not touched. |
 | Official `scripts/test/*.mjs` suites | Not run: they write into `scripts/test/shots/`, which belongs to the primary agent. The targeted test covered the changed surfaces. |
 | Mobile/touch and physical audio output | Not exercised in this task. |
 | Gate password entry | Not exercised; the existing session cookie was used to avoid guessing credentials. |
