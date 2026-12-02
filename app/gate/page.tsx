@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import StarField, { type StarFieldHandle } from "@/components/gate/StarField";
@@ -235,63 +235,6 @@ function PasswordGate() {
   );
 }
 
-function pad(value: number) {
-  return value.toString().padStart(2, "0");
-}
-
-function countdownTargetMs() {
-  return Date.now() + 45 * 60 * 1000;
-}
-
-function formatDuration(ms: number) {
-  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${pad(minutes)}:${pad(seconds)}`;
-}
-
-function CountdownGate({ children }: { children: ReactNode }) {
-  const targetMsRef = useRef(countdownTargetMs());
-  const [remaining, setRemaining] = useState(() => Math.max(0, targetMsRef.current - Date.now()));
-
-  useEffect(() => {
-    const tick = () => setRemaining(Math.max(0, targetMsRef.current - Date.now()));
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  if (remaining <= 0) return <>{children}</>;
-
-  return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-night px-5 py-8 text-center" dir="rtl">
-      <img src="/room/night.webp" alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-[6px]" />
-      <div className="absolute inset-0 bg-gradient-to-b from-night/85 via-night/70 to-night/95" aria-hidden />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(196,146,58,.16),transparent_55%)]" aria-hidden />
-      <motion.div
-        className="relative z-10 w-full max-w-xl rounded-[2rem] border border-gold/25 bg-night-soft/70 p-8 shadow-[0_30px_90px_-40px_rgba(0,0,0,.9)] backdrop-blur-md"
-        initial={{ opacity: 0, y: 18, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <p className="font-ui text-xs tracking-[0.3em] text-gold-light/70">GHURFATNA</p>
-        <div
-          role="timer"
-          aria-live="polite"
-          className="mx-auto mt-6 w-fit rounded-[1.5rem] border border-gold/25 bg-night/60 px-7 py-5 font-ui text-5xl font-bold tabular-nums tracking-[0.12em] text-paper shadow-inner sm:text-6xl"
-        >
-          {formatDuration(remaining)}
-        </div>
-        <p className="mx-auto mt-5 max-w-md font-poem text-lg leading-8 text-paper/90">{COPY.gate.countdown}</p>
-      </motion.div>
-    </main>
-  );
-}
-
 export default function GatePage() {
-  return (
-    <CountdownGate>
-      <PasswordGate />
-    </CountdownGate>
-  );
+  return <PasswordGate />;
 }
