@@ -15,7 +15,6 @@ export type SavedPose = {
 type GhurfatnaState = {
   soundOn: boolean;
   achievements: string[];
-  introSeen: boolean;
   mode: RoomMode;
   scene: SceneMode;
   threeHintSeen: boolean;
@@ -27,7 +26,6 @@ type GhurfatnaState = {
   playerPose: SavedPose | null;
   setSoundOn: (on: boolean) => void;
   toggleSound: () => void;
-  setIntroSeen: () => void;
   toggleMode: () => void;
   setScene: (scene: SceneMode) => void;
   setThreeHintSeen: () => void;
@@ -44,7 +42,6 @@ export const useStore = create<GhurfatnaState>()(
     (set, get) => ({
       soundOn: true,
       achievements: [],
-      introSeen: false,
       mode: "night",
       scene: "2d",
       threeHintSeen: false,
@@ -53,7 +50,6 @@ export const useStore = create<GhurfatnaState>()(
       playerPose: null,
       setSoundOn: (on) => set({ soundOn: on }),
       toggleSound: () => set((s) => ({ soundOn: !s.soundOn })),
-      setIntroSeen: () => set({ introSeen: true }),
       toggleMode: () => set((s) => ({ mode: s.mode === "night" ? "day" : "night" })),
       setScene: (scene) => set({ scene }),
       setThreeHintSeen: () => set({ threeHintSeen: true }),
@@ -77,7 +73,6 @@ export const useStore = create<GhurfatnaState>()(
       resetProgress: () =>
         set({
           achievements: [],
-          introSeen: false,
           threeHintSeen: false,
           mode: "night",
           scene: "2d",
@@ -96,7 +91,6 @@ export const useStore = create<GhurfatnaState>()(
           ...old,
           soundOn: old.soundOn ?? true,
           achievements: Array.isArray(old.achievements) ? old.achievements : [],
-          introSeen: Boolean(old.introSeen),
           mode: old.mode === "day" ? "day" : "night",
           scene: old.scene === "3d" ? "3d" : "2d",
           threeHintSeen: Boolean(old.threeHintSeen),
@@ -112,7 +106,6 @@ export const useStore = create<GhurfatnaState>()(
       partialize: (s) => ({
         soundOn: s.soundOn,
         achievements: s.achievements,
-        introSeen: s.introSeen,
         mode: s.mode,
         scene: s.scene,
         threeHintSeen: s.threeHintSeen,

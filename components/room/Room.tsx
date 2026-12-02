@@ -53,8 +53,6 @@ export default function Room({ loveMessage }: { loveMessage: string }) {
 
   const achievements = useStore((s) => s.achievements);
   const unlock = useStore((s) => s.unlock);
-  const introSeen = useStore((s) => s.introSeen);
-  const setIntroSeen = useStore((s) => s.setIntroSeen);
   const scene = useStore((s) => s.scene);
   const setScene = useStore((s) => s.setScene);
   const soundOn = useStore((s) => s.soundOn);
@@ -105,7 +103,8 @@ export default function Room({ loveMessage }: { loveMessage: string }) {
     if (!mounted) return;
     const q = new URLSearchParams(window.location.search);
     setDebug(q.get("debug") === "1");
-    setIntro(q.get("intro") === "1" || !introSeen ? "playing" : "done");
+    // Every fresh app/gate entry replays the full cinematic introduction.
+    setIntro("playing");
     if (scene === "3d") setThreeLoading(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted]);
@@ -116,12 +115,11 @@ export default function Room({ loveMessage }: { loveMessage: string }) {
 
   const finishIntro = useCallback(() => {
     setIntro("done");
-    setIntroSeen();
     // The final CTA opens the existing GHORFTNA 3D room.
     setScene("3d");
     if (scene !== "3d") setThreeLoading(true);
     lastTouch.current = Date.now();
-  }, [scene, setIntroSeen, setScene]);
+  }, [scene, setScene]);
 
   const closeFeature = useCallback(() => setOpenId(null), []);
 
