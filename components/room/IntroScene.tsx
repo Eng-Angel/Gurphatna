@@ -14,8 +14,8 @@ const CURTAIN_HOLD_MS = 2100;
 const CURTAIN_REDUCED_HOLD_MS = 120;
 const CURTAIN_OPEN_MS = 1850;
 const CURTAIN_OPEN_REDUCED_MS = 350;
-const MESSAGE_END_HOLD_MS = 1200;
-const MESSAGE_END_REDUCED_HOLD_MS = 200;
+const WORD_DURATION_S = 0.8;
+const WORD_STAGGER_S = 0.22;
 
 const PARTICLES = Array.from({ length: 26 }, (_, index) => index);
 
@@ -232,16 +232,6 @@ function CurtainScene({ onOpened, reduced }: { onOpened: () => void; reduced: bo
   );
 }
 
-const messageContainerVariants: Variants = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.3,
-      delayChildren: 0.18,
-    },
-  },
-};
-
 function PersonalMessage({
   message,
   onComplete,
@@ -251,54 +241,15 @@ function PersonalMessage({
   onComplete: () => void;
   reduced: boolean;
 }) {
-  const completeTimerRef = useRef<number | undefined>(undefined);
-  const completedRef = useRef(false);
+  const [messageFinished, setMessageFinished] = useState(false);
 
   // Split only for choreography. The original `message` remains untouched, and
   // rendered paragraphs preserve all words, punctuation, and line breaks.
   const paragraphs = useMemo(() => message.split(/\r?\n\r?\n/).filter((part) => part.length > 0), [message]);
 
-  const paragraphVariants = useMemo<Variants>(
-    () => ({
-      hidden: { opacity: 0, y: reduced ? 0 : 24, filter: reduced ? "blur(0px)" : "blur(8px)", scale: reduced ? 1 : 0.985 },
-      visible: {
-        opacity: 1,
-        y: 0,
-        filter: "blur(0px)",
-        scale: 1,
-        transition: { duration: reduced ? 0.22 : 1.18, ease: EASE },
-      },
-    }),
-    [reduced],
-  );
-
-  const containerVariants = useMemo<Variants>(
-    () => ({
-      ...messageContainerVariants,
-      visible: {
-        transition: {
-          staggerChildren: reduced ? 0 : 0.32,
-          delayChildren: reduced ? 0 : 0.18,
-        },
-      },
-    }),
-    [reduced],
-  );
-
-  const handleMessageComplete = useCallback(() => {
-    if (completedRef.current) return;
-    completedRef.current = true;
-    completeTimerRef.current = window.setTimeout(
-      onComplete,
-      reduced ? MESSAGE_END_REDUCED_HOLD_MS : MESSAGE_END_HOLD_MS,
-    );
-  }, [onComplete, reduced]);
-
-  useEffect(() => {
-    return () => {
-      if (completeTimerRef.current) window.clearTimeout(completeTimerRef.current);
-    };
-  }, []);
+  const wordDuration = reduced ? 0.01 : WORD_DURATION_S;
+  const wordStagger = reduced ? 0 : WORD_STAGGER_S;
+  let wordIndex = 0;
 
   return (
     <motion.div
@@ -321,23 +272,53 @@ function PersonalMessage({
         <div className="rounded-[2rem] bg-[rgba(20,16,38,.05)] p-1.5 ring-1 ring-gold/20">
           <div className="max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-[calc(2rem-0.375rem)] bg-night-soft/78 p-5 shadow-[0_30px_90px_-40px_rgba(0,0,0,.9),inset_0_1px_1px_rgba(255,255,255,.08)] ring-1 ring-paper/10 backdrop-blur-md sm:p-8">
             <motion.div
-              variants={containerVariants}
-              initial="hidden"
-              animate="visible"
-              onAnimationComplete={handleMessageComplete}
               className="space-y-5"
+              onAnimationComplete={() => setMessageFinished(true)}
             >
               {paragraphs.map((paragraph, index) => (
-                <motion.p
+                <p
                   key={`${index}-${paragraph.slice(0, 24)}`}
-                  variants={paragraphVariants}
                   className="whitespace-pre-wrap break-words font-poem text-[clamp(1.02rem,2.4vw,1.32rem)] leading-[2.05] text-paper/95"
                   style={{ textShadow: "0 1px 12px rgba(0,0,0,.35)" }}
                 >
-                  {paragraph}
-                </motion.p>
+                  {paragraph.split(/(\s+)/).map((token, tokenIndex) => {
+                    if (/^\s+$/.test(token)) {
+                      return <span key={`space-${tokenIndex}`}>{token}</span>;
+                    }
+
+                    const delay = wordIndex * wordStagger;
+                    wordIndex += 1;
+
+                    return (
+                      <motion.span
+                        key={`word-${tokenIndex}-${token}`}
+                        className="inline-block will-change-transform"
+                        initial={{ opacity: 0, y: reduced ? 0 : 14, filter: reduced ? "blur(0px)" : "blur(7px)", scale: reduced ? 1 : 0.94 }}
+                        animate={{ opacity: 1, y: 0, filter: "blur(0px)", scale: 1 }}
+                        transition={{ duration: wordDuration, delay, ease: EASE }}
+                      >
+                        {token}
+                      </motion.span>
+                    );
+                  })}
+                </p>
               ))}
             </motion.div>
+
+            {messageFinished && (
+              <motion.button
+                type="button"
+                onClick={onComplete}
+                aria-label={COPY.intro.exit}
+                className="mx-auto mt-6 rounded-full bg-gradient-to-b from-[#e8c07a] via-[#d9a94f] to-[#b47d27] px-8 py-3 font-title text-lg font-bold text-[#241a2e] shadow-[0_18px_50px_-20px_rgba(196,146,58,.85)] ring-1 ring-gold-light/45 transition active:scale-[0.98]"
+                initial={{ opacity: 0, y: 12, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: reduced ? 0.15 : 0.8, ease: EASE }}
+                whileTap={{ scale: 0.98 }}
+              >
+                {COPY.intro.exit}
+              </motion.button>
+            )}
           </div>
         </div>
       </section>
