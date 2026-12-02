@@ -239,23 +239,19 @@ function pad(value: number) {
   return value.toString().padStart(2, "0");
 }
 
-function nextNoonMs() {
-  const target = new Date();
-  target.setHours(12, 0, 0, 0);
-  if (target.getTime() < Date.now()) target.setDate(target.getDate() + 1);
-  return target.getTime();
+function countdownTargetMs() {
+  return Date.now() + 45 * 60 * 1000;
 }
 
 function formatDuration(ms: number) {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
-  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  return `${pad(minutes)}:${pad(seconds)}`;
 }
 
 function CountdownGate({ children }: { children: ReactNode }) {
-  const targetMsRef = useRef(nextNoonMs());
+  const targetMsRef = useRef(countdownTargetMs());
   const [remaining, setRemaining] = useState(() => Math.max(0, targetMsRef.current - Date.now()));
 
   useEffect(() => {
