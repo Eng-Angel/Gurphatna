@@ -21,16 +21,17 @@ Scope: new video integration, two-song playback, gameplay-persistence audit, tes
 
 ### Two songs
 
-The project has no music section inside `PhotosApp`; the established music surface is the room record player (`RecordPlayer`, labelled `أغانينا`). The two songs were integrated there, which matches the existing `music.mjs` test and the acceptance item that lists songs separately from Photos.
+The Photos surface is the room's memories wall (`حيطة الذكريات`), implemented by `components/room/features/Gallery.tsx`. The two songs are now available there as a compact sequential player, and the existing record player (`RecordPlayer`, labelled `أغانينا`) still exposes the same tracks.
 
 - `data/music.ts`: two tracks:
   - `ياللي معاك` — عمرو جابر — 169.68 s.
   - `إحساسي معاك` — رامي صبري — 212.05 s.
+- `components/room/features/Gallery.tsx` (photo mode only): play/pause, previous/next, current track/artist, automatic advance on `ended`, and continued playback while browsing photos. The player is not rendered in cinema/video mode, so it cannot overlap the video's own audio.
 - `components/room/features/RecordPlayer.tsx`: playlist, previous/next, track selection, automatic advance on `ended`, and continued playback across track changes.
 - `data/hotspots.ts`: record label changed from singular `أغنيتنا` to plural `أغانينا`.
 - `data/copy.ts` (record section only): plural note and a playlist-appropriate missing-file message.
 
-I did not add audio playback to `PhotosApp`; that would be a new product behaviour rather than the existing music feature.
+The uncommitted desktop Photos app (part of the primary agent's computer feature) also received the same player during local verification. It is intentionally not part of this commit because the computer feature is outside Task 3's tracked scope; the room Photos player is the committed surface. Playback state is in-memory only and is not persisted.
 
 ## 2. Persistence audit
 
@@ -73,6 +74,7 @@ Runtime check on an isolated profile:
 
 - `scripts/test/harness.mjs` seeds `ghurfatna-store` inside ephemeral Puppeteer profiles. It is test tooling, not shipped runtime data.
 - `?debug=1` only toggles a read-only debug overlay; it does not persist state.
+- Audio playback state in `Gallery` and `PhotosApp` (selected track, play/pause) is in-memory React state only. It is not written to localStorage/sessionStorage/IndexedDB, and unmounting the component pauses the audio.
 - `app/character-lab` is a development route and does not write gameplay state.
 - `tsconfig.tsbuildinfo`, `.next`, and test screenshots are build/test artifacts, not gameplay data.
 
@@ -90,7 +92,7 @@ Runtime check on an isolated profile:
 
 Executed with an isolated headless Chrome profile against the already-running dev server on `http://localhost:3000`. The gate was bypassed with the existing `loza_session` cookie so the room state could be inspected without guessing the gate password.
 
-Result: **39/39 checks passed**.
+Result: **49/49 checks passed**.
 
 Key evidence:
 
@@ -99,8 +101,9 @@ Key evidence:
 - After the CTA, the persisted state has zero achievements, zero discoveries, zero collectibles, no saved pose, night mode, 2D scene, sound on, and no 3D hint seen.
 - The 2D room exposes the book, memories wall, cinema, mailbox, record player, window, computer, games shelf, and door.
 - Record player lists exactly two songs with correct titles/artists. First track plays, then automatically advances to the second while staying in the playing state.
+- Room Photos (`حيطة الذكريات`) displays the two-song player. The first track plays, automatically advances to the second, and remains playing; the now-playing label updates to `إحساسي معاك — رامي صبري`.
 - Cinema lists five videos. The new fifth video loads with its poster, 12.05 s duration, 720×1280 dimensions, and no media error.
-- Desktop opens after sitting at the computer. Desktop Videos lists five videos and plays the new fifth video. Desktop Photos and Book still open without runtime errors.
+- Desktop opens after sitting at the computer. Desktop Videos lists five videos and plays the new fifth video. Desktop Photos (including the same sequential player in the uncommitted desktop feature) and Book still open without runtime errors.
 - No page errors were recorded on the fresh page or the desktop page.
 
 Evidence files (audit-only, not part of the commit):
@@ -114,8 +117,8 @@ Evidence files (audit-only, not part of the commit):
 |---|---|
 | `npx tsc --noEmit --incremental false` | Passed (exit 0). |
 | `git diff --check` | No whitespace errors. |
-| Targeted fresh/video/song/desktop test | 39/39 passed. |
-| `npm run build` | Passed in an isolated `git archive HEAD` copy (Next.js 15.5.27; compiled successfully, 14/14 static pages). The primary agent's running `.next` was not touched. |
+| Targeted fresh/video/song/Photos/desktop test | 49/49 passed. |
+| `npm run build` | Passed in an isolated archive of the exact staged tree (Next.js 15.5.27; compiled successfully, 14/14 static pages). The primary agent's running `.next` was not touched. |
 | Official `scripts/test/*.mjs` suites | Not run: they write into `scripts/test/shots/`, which belongs to the primary agent. The targeted test covered the changed surfaces. |
 | Mobile/touch and physical audio output | Not exercised in this task. |
 | Gate password entry | Not exercised; the existing session cookie was used to avoid guessing credentials. |
@@ -130,6 +133,7 @@ Evidence files (audit-only, not part of the commit):
 - `public/music/Albumaty.Com_amrw_gabr_yally_maak_.mp3`
 - `public/music/Albumaty.Com_ramy_sbri_ehsasy_maak.mp3`
 - `components/room/features/RecordPlayer.tsx`
+- `components/room/features/Gallery.tsx` (photo-mode music player hunk only)
 - `data/hotspots.ts`
 - `data/copy.ts` (record section hunk only)
 - `GHORFTNA_TASK3_REPORT.md`
@@ -139,6 +143,7 @@ Deliberately excluded from the commit:
 - `GHORFTNA_INDEPENDENT_AUDIT/` (audit evidence and scripts)
 - `scripts/test/` and test screenshots
 - The primary agent's unrelated uncommitted features (computer, quests, 3D controller, models, package changes, other docs)
+- The desktop `PhotosApp.tsx` music player, because that app belongs to the uncommitted computer feature; the committed Photos surface is the room memories wall
 - Supabase schema/migrations, auth config, and original gift assets
 
 ## 7. Ambiguous data deliberately left untouched

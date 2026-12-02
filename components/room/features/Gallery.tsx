@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CINEMA_MEMORIES, MEMORIES } from "@/data/memories";
+import { OUR_SONGS } from "@/data/music";
 import { COPY } from "@/data/copy";
 import { useStore } from "@/lib/store";
 import { ar } from "@/data/time";
+import { playSfx } from "@/lib/sound";
 
 export default function Gallery({ video = false }: { video?: boolean }) {
   const unlock = useStore((s) => s.unlock);
@@ -16,9 +18,44 @@ export default function Gallery({ video = false }: { video?: boolean }) {
 
   const item = items[active];
 
+  const [songIndex, setSongIndex] = useState(0);
+  const [songPlaying, setSongPlaying] = useState(false);
+  const [songError, setSongError] = useState(false);
+  const songRef = useRef<HTMLAudioElement>(null);
+  const songPlayingRef = useRef(false);
+  const song = OUR_SONGS[songIndex] ?? OUR_SONGS[0];
+  const songCount = OUR_SONGS.length;
+
+  const setPlay = (value: boolean) => {
+    songPlayingRef.current = value;
+    setSongPlaying(value);
+  };
+
   useEffect(() => {
     setError(false);
   }, [active]);
+
+  useEffect(() => {
+    return () => {
+      songRef.current?.pause();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!songPlayingRef.current) return;
+    const audio = songRef.current;
+    if (!audio) return;
+    audio.play().catch(() => {
+      setPlay(false);
+      setSongError(true);
+    });
+  }, [songIndex]);
+
+  useEffect(() => {
+    if (!video) return;
+    songRef.current?.pause();
+    setPlay(false);
+  }, [video]);
 
   useEffect(() => {
     if (items.length > 0 && seen.size === items.length) {
@@ -38,6 +75,31 @@ export default function Gallery({ video = false }: { video?: boolean }) {
   const go = (dir: number) => {
     if (items.length === 0) return;
     setActive((a) => (a + dir + items.length) % items.length);
+  };
+
+  const toggleSong = async () => {
+    const audio = songRef.current;
+    if (!audio) return;
+    if (songPlayingRef.current) {
+      audio.pause();
+      setPlay(false);
+      return;
+    }
+    try {
+      await audio.play();
+      setPlay(true);
+      setSongError(false);
+    } catch {
+      setPlay(false);
+      setSongError(true);
+    }
+  };
+
+  const skipSong = (delta: number) => {
+    if (songCount < 2) return;
+    playSfx("click-soft");
+    setSongError(false);
+    setSongIndex((value) => (value + delta + songCount) % songCount);
   };
 
   if (!item) {
@@ -126,6 +188,52 @@ export default function Gallery({ video = false }: { video?: boolean }) {
         )}
       </div>
 
+      {!video && song && (
+        <div className="flex items-center gap-2 rounded-2xl border border-paper/10 bg-paper/5 px-3 py-2">
+          <button
+            type="button"
+            onClick={toggleSong}
+            aria-label={songPlaying ? "وقفي أغاني الصور" : "شغلي أغاني الصور"}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold/20 text-sm text-paper ring-1 ring-gold/30 transition hover:bg-gold/30 active:scale-90"
+          >
+            <span aria-hidden>{songPlaying ? "⏸" : "▶"}</span>
+          </button>
+          <div className="min-w-0 flex-1 text-right">
+            <p className="truncate font-ui text-xs text-paper/85" data-room-photos-now-playing>
+              {song.title}
+              <span className="text-paper/45"> — {song.artist}</span>
+            </p>
+            <p className="font-ui text-[10px] text-paper/45">
+              أغاني الصور · {ar(songIndex + 1)} / {ar(songCount)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => skipSong(-1)}
+            disabled={songCount < 2}
+            aria-label="الأغنية اللي قبلها"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper/10 text-lg text-paper/70 transition hover:bg-paper/15 active:scale-90 disabled:opacity-30"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            onClick={() => skipSong(1)}
+            disabled={songCount < 2}
+            aria-label="الأغنية اللي بعدها"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper/10 text-lg text-paper/70 transition hover:bg-paper/15 active:scale-90 disabled:opacity-30"
+          >
+            ›
+          </button>
+        </div>
+      )}
+
+      {!video && songError && (
+        <p className="text-center font-ui text-[11px] text-rose-soft">
+          ملف الأغنية مش موجود في public/music — اتأكدي إنه اتحمّل.
+        </p>
+      )}
+
       <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1" dir="rtl">
         {items.map((x, i) => {
           const thumb = x.type === "video" ? x.poster : x.src;
@@ -156,6 +264,26 @@ export default function Gallery({ video = false }: { video?: boolean }) {
           );
         })}
       </div>
+
+      {!video && song && (
+        <audio
+          ref={songRef}
+          src={song.src}
+          preload="metadata"
+          data-room-photos-audio
+          onEnded={() => {
+            if (songCount > 1) {
+              setSongIndex((value) => (value + 1) % songCount);
+              return;
+            }
+            setPlay(false);
+          }}
+          onError={() => {
+            setSongError(true);
+            setPlay(false);
+          }}
+        />
+      )}
     </div>
   );
 }
