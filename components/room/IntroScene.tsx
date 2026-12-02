@@ -73,8 +73,8 @@ function WelcomeScene({ onComplete, reduced }: { onComplete: () => void; reduced
     <motion.div
       key="scene-welcome"
       className="fixed inset-0 z-50 overflow-hidden bg-night px-5 py-8 text-center sm:px-8"
-      initial={{ opacity: 0, scale: 1.025, filter: "blur(10px)" }}
-      animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+      initial={{ opacity: 0, scale: 1.025 }}
+      animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 1.05, y: -12, filter: "blur(12px)" }}
       transition={{ duration: reduced ? 0.24 : 0.95, ease: EASE }}
       aria-label={title}
@@ -95,8 +95,7 @@ function WelcomeScene({ onComplete, reduced }: { onComplete: () => void; reduced
             lang="ar"
             className="font-title text-[clamp(2.25rem,7vw,5.5rem)] font-bold leading-[1.42] text-paper"
             style={{
-              textShadow:
-                "0 1px 0 rgba(255,255,255,.28), 0 18px 55px rgba(0,0,0,.62), 0 0 42px rgba(196,146,58,.22)",
+              textShadow: "0 1px 0 rgba(255,255,255,.35), 0 2px 0 rgba(0,0,0,.42)",
               transformStyle: "preserve-3d",
             }}
           >
@@ -107,10 +106,10 @@ function WelcomeScene({ onComplete, reduced }: { onComplete: () => void; reduced
                   style={{ transformStyle: "preserve-3d", transformOrigin: "50% 65%" }}
                   initial={
                     reduced
-                      ? { opacity: 0, y: 0, rotateX: 0, filter: "blur(0px)", scale: 1 }
-                      : { opacity: 0, y: 34, z: -80, rotateX: 18, filter: "blur(12px)", scale: 0.92 }
+                      ? { opacity: 0, y: 0, rotateX: 0, scale: 1 }
+                      : { opacity: 0, y: 34, z: -80, rotateX: 18, scale: 0.92 }
                   }
-                  animate={{ opacity: 1, y: 0, z: 0, rotateX: 0, filter: "blur(0px)", scale: 1 }}
+                  animate={{ opacity: 1, y: 0, z: 0, rotateX: 0, scale: 1 }}
                   transition={{
                     duration: wordDuration,
                     delay: wordDelay + index * wordStagger,

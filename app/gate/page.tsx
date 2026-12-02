@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import StarField, { type StarFieldHandle } from "@/components/gate/StarField";
 import { COPY } from "@/data/copy";
 import { useStore } from "@/lib/store";
+import { armAudio } from "@/lib/sound";
 
 type Status = "idle" | "checking" | "wrong" | "locked" | "error" | "success";
 
@@ -49,6 +50,8 @@ export default function GatePage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (busy || digits.length < 6) return;
+    // Unlock Web Audio during the actual submit gesture.
+    armAudio();
     setStatus("checking");
 
     try {

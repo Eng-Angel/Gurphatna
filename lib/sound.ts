@@ -40,9 +40,15 @@ function entry(src: string, opts: { loop?: boolean; volume?: number } = {}): Ent
 
 /** الصوت ما بيشتغل قبل أول لمسة (قيود الموبايل). */
 export function armAudio() {
-  if (armed) return;
-  armed = true;
-  if (ambientWanted) startAmbient();
+  if (!armed) {
+    armed = true;
+    if (ambientWanted) startAmbient();
+  }
+
+  // Browsers can suspend Web Audio after an automatic navigation; resume it
+  // inside the real user gesture that entered the gate.
+  const context = Howler.ctx;
+  if (context?.state === "suspended") void context.resume();
 }
 
 export function playSfx(name: SfxName) {
