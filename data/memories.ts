@@ -54,4 +54,11 @@ export const CINEMA_MEMORIES: Memory[] = [
     poster: "/photos/photo2.jpg",
     caption: "فيديو رابع",
   },
+  {
+    id: "video5",
+    type: "video",
+    src: "/photos/video5.mp4",
+    poster: "/photos/video5-poster.jpg",
+    caption: "فيديو خامس",
+  },
 ];

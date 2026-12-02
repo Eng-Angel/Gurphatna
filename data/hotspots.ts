@@ -20,7 +20,7 @@ export type Hotspot = {
 
 export const HOTSPOTS: Hotspot[] = [
   { id: "shelf",     kind: "feature", label: "رف الألعاب",       short: "الألعاب",   icon: "🎮", title: "الألعاب",       sfx: "click-soft", x: 0,    y: 7,    w: 16,  h: 62 },
-  { id: "record",    kind: "feature", label: "الأسطوانة",        short: "أغنيتنا",   icon: "🎵", title: "أغنيتنا",       sfx: "click-soft", x: 16.2, y: 39,   w: 7.8, h: 13 },
+  { id: "record",    kind: "feature", label: "الأسطوانة",        short: "أغانينا",   icon: "🎵", title: "أغانينا",       sfx: "click-soft", x: 16.2, y: 39,   w: 7.8, h: 13 },
   { id: "cinema",    kind: "feature", label: "السينما",          short: "السينما",   icon: "🎬", title: "السينما",       sfx: "click-soft", x: 18.3, y: 13.5, w: 4.8, h: 12 },
   { id: "polaroids", kind: "feature", label: "حيطة الذكريات",    short: "الذكريات",  icon: "🖼️", title: "حيطة الذكريات", sfx: "click-soft", x: 26,   y: 9.5,  w: 28.5, h: 19 },
   { id: "book",      kind: "feature", label: "الكتاب",           short: "الكتاب",    icon: "📖", title: "الكتاب",        sfx: "book-open",  x: 29.8, y: 37,   w: 11.8, h: 10 },

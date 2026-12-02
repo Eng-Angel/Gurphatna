@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { COPY } from "@/data/copy";
-import { ar2 } from "@/data/time";
+import { OUR_SONGS } from "@/data/music";
+import { ar, ar2 } from "@/data/time";
 import { pauseAmbient, resumeAmbient } from "@/lib/sound";
 
 function fmt(seconds: number) {
@@ -16,10 +17,21 @@ function fmt(seconds: number) {
 export default function RecordPlayer() {
   const reduced = useReducedMotion();
   const audioRef = useRef<HTMLAudioElement>(null);
+  const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState(false);
+  // نسخة من حالة التشغيل للاستخدام جوه الـeffects (من غير ما نعيد تشغيلها).
+  const playingRef = useRef(false);
+
+  const count = OUR_SONGS.length;
+  const track = OUR_SONGS[index] ?? OUR_SONGS[0]!;
+
+  const setPlay = (value: boolean) => {
+    playingRef.current = value;
+    setPlaying(value);
+  };
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = 1;
@@ -29,22 +41,34 @@ export default function RecordPlayer() {
     };
   }, []);
 
+  // لما الأغنية تتغيّر: لو كنا بنشتغل نكمّل تشغيل تلقائي، ولو متوقفين نفضل ساكتين.
+  useEffect(() => {
+    if (!playingRef.current) return;
+    const audio = audioRef.current;
+    if (!audio) return;
+    pauseAmbient();
+    audio.play().catch(() => {
+      setPlay(false);
+      resumeAmbient();
+    });
+  }, [index]);
+
   const toggle = async () => {
     const audio = audioRef.current;
     if (!audio) return;
-    if (playing) {
+    if (playingRef.current) {
       audio.pause();
-      setPlaying(false);
+      setPlay(false);
       return;
     }
     try {
       pauseAmbient();
       await audio.play();
-      setPlaying(true);
+      setPlay(true);
       setError(false);
     } catch {
       setError(true);
-      setPlaying(false);
+      setPlay(false);
     }
   };
 
@@ -57,17 +81,39 @@ export default function RecordPlayer() {
     setCurrent(audio.currentTime);
   };
 
+  /** تبديل الأغنية من غير ما نغيّر حالة التشغيل (زرار قبل/بعد). */
+  const skip = (delta: number) => {
+    if (count < 2) return;
+    setError(false);
+    setCurrent(0);
+    setDuration(0);
+    setIndex((value) => (value + delta + count) % count);
+  };
+
+  /** اختيار أغنية من القائمة = تشغيلها (ولو هي الشغّالة بالفعل بنوقف/نكمل). */
+  const playTrack = (next: number) => {
+    if (next === index) {
+      void toggle();
+      return;
+    }
+    setError(false);
+    setCurrent(0);
+    setDuration(0);
+    setPlay(true);
+    setIndex(next);
+  };
+
   const pct = duration ? (current / duration) * 100 : 0;
 
   return (
-    <div className="space-y-5">
-      <div className="relative mx-auto flex max-w-sm items-center justify-center py-2">
+    <div className="space-y-4">
+      <div className="relative mx-auto flex max-w-sm items-center justify-center">
         <div
           className="pointer-events-none absolute h-52 w-52 rounded-full bg-gold/15 blur-2xl"
           aria-hidden
         />
 
-        <div className="relative h-48 w-48 sm:h-56 sm:w-56">
+        <div className="relative h-40 w-40 sm:h-48 sm:w-48">
           <div
             className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_35%_30%,#3b3350,#15111f_60%,#0b0912)] shadow-[0_18px_50px_-12px_rgba(0,0,0,.9),inset_0_0_0_2px_rgba(255,255,255,.06)]"
             style={{
@@ -115,9 +161,13 @@ export default function RecordPlayer() {
         )}
       </div>
 
+      {/* العنوان موجود في هيدر الـoverlay — هنا بنعرض الحالة واللي شغّال. */}
       <div className="text-center">
-        <p className="font-title text-3xl text-paper">{COPY.features.record.title}</p>
-        <p className="mt-1 font-poem text-base text-paper/65">{COPY.features.record.note}</p>
+        <p className="font-poem text-base text-paper/65">{COPY.features.record.note}</p>
+        <p className="mt-1.5 font-ui text-xs text-gold-light" aria-live="polite" data-now-playing>
+          {track.title}
+          <span className="text-paper/45"> — {track.artist}</span>
+        </p>
       </div>
 
       <div className="rounded-2xl bg-paper/[0.06] p-4 ring-1 ring-paper/10">
@@ -147,7 +197,20 @@ export default function RecordPlayer() {
           <span>{fmt(duration)}</span>
         </div>
 
-        <div className="mt-3 flex items-center justify-center">
+        <div className="mt-3 flex items-center justify-center gap-4">
+          <button
+            type="button"
+            onClick={() => skip(-1)}
+            disabled={count < 2}
+            aria-label="الأغنية اللي قبلها"
+            className="grid h-10 w-10 place-items-center rounded-full bg-paper/10 text-paper/75 transition hover:bg-paper/20 active:scale-90 disabled:opacity-25"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
+              <path d="M6 6h2v12H6z" />
+              <path d="M20 6.4v11.2a.9.9 0 0 1-1.38.76L10 12.76a.9.9 0 0 1 0-1.52l8.62-5.6A.9.9 0 0 1 20 6.4z" />
+            </svg>
+          </button>
+
           <button
             type="button"
             onClick={toggle}
@@ -165,7 +228,63 @@ export default function RecordPlayer() {
               </svg>
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={() => skip(1)}
+            disabled={count < 2}
+            aria-label="الأغنية اللي بعدها"
+            className="grid h-10 w-10 place-items-center rounded-full bg-paper/10 text-paper/75 transition hover:bg-paper/20 active:scale-90 disabled:opacity-25"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
+              <path d="M16 6h2v12h-2z" />
+              <path d="M4 6.4v11.2a.9.9 0 0 0 1.38.76L14 12.76a.9.9 0 0 0 0-1.52L5.38 5.64A.9.9 0 0 0 4 6.4z" />
+            </svg>
+          </button>
         </div>
+      </div>
+
+      {/* قائمة الأغاني */}
+      <div className="space-y-2" role="list" aria-label="قائمة الأغاني">
+        {OUR_SONGS.map((song, i) => {
+          const active = i === index;
+          return (
+            <button
+              key={song.id}
+              type="button"
+              role="listitem"
+              data-song={song.id}
+              aria-pressed={active && playing}
+              aria-label={`${active && playing ? "وقّفي" : "شغّلي"} ${song.title} — ${song.artist}`}
+              onClick={() => playTrack(i)}
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start transition ${
+                active
+                  ? "bg-gold/15 ring-1 ring-gold/40"
+                  : "bg-paper/[0.04] ring-1 ring-paper/10 hover:bg-paper/[0.08]"
+              }`}
+            >
+              <span
+                className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-ui text-[11px] ${
+                  active ? "bg-gold/25 text-gold-light" : "bg-paper/10 text-paper/60"
+                }`}
+                aria-hidden
+              >
+                {active && playing ? "♪" : ar(i + 1)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={`block truncate font-ui text-[13px] ${active ? "text-paper" : "text-paper/85"}`}>
+                  {song.title}
+                </span>
+                <span className="block truncate font-ui text-[10px] text-paper/50">{song.artist}</span>
+              </span>
+              {active && (
+                <span className="shrink-0 font-ui text-[9px] text-gold-light">
+                  {playing ? "بتشتغل" : "متوقفة"}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {error && (
@@ -176,13 +295,18 @@ export default function RecordPlayer() {
 
       <audio
         ref={audioRef}
-        src="/music/our-song.mp3"
+        src={track.src}
         preload="metadata"
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
         onEnded={() => {
-          setPlaying(false);
           setCurrent(0);
+          if (count > 1) {
+            // نكمّل على اللي بعدها (لو كانت الأخيرة بنرجع للأولى).
+            setIndex((value) => (value + 1) % count);
+            return;
+          }
+          setPlay(false);
           resumeAmbient();
         }}
         onError={() => setError(true)}

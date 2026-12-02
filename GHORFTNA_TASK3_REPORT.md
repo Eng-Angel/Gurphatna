@@ -1,0 +1,152 @@
+# Task 3 — Gameplay Data Cleanup & Fresh-Launch Verification
+
+Date: 2026-12-02
+
+Branch: `feature/loza-controller`
+
+Scope: new video integration, two-song playback, gameplay-persistence audit, test-data cleanup, fresh first-launch verification, final validation.
+
+## 1. New content integrated
+
+### New video
+
+- Source supplied by the user: `public/WhatsApp Video 2026-12-02 at 7.44.04 PM.mp4`.
+- The file was moved (not deleted) to a stable content path:
+  - `public/photos/video5.mp4`
+- Poster extracted from the video at 2 seconds:
+  - `public/photos/video5-poster.jpg`
+- Added to `CINEMA_MEMORIES` in `data/memories.ts` as `video5`, caption `فيديو خامس`.
+- Because both the room cinema and the desktop Videos app read `CINEMA_MEMORIES`, the new video appears in both.
+- Metadata: 12.05 s, 720×1280, H.264/AAC, 4,082,792 bytes.
+
+### Two songs
+
+The project has no music section inside `PhotosApp`; the established music surface is the room record player (`RecordPlayer`, labelled `أغانينا`). The two songs were integrated there, which matches the existing `music.mjs` test and the acceptance item that lists songs separately from Photos.
+
+- `data/music.ts`: two tracks:
+  - `ياللي معاك` — عمرو جابر — 169.68 s.
+  - `إحساسي معاك` — رامي صبري — 212.05 s.
+- `components/room/features/RecordPlayer.tsx`: playlist, previous/next, track selection, automatic advance on `ended`, and continued playback across track changes.
+- `data/hotspots.ts`: record label changed from singular `أغنيتنا` to plural `أغانينا`.
+- `data/copy.ts` (record section only): plural note and a playlist-appropriate missing-file message.
+
+I did not add audio playback to `PhotosApp`; that would be a new product behaviour rather than the existing music feature.
+
+## 2. Persistence audit
+
+### Browser storage
+
+| Mechanism | Key | What is stored | Test data found? | Action |
+|---|---|---|---|---|
+| Zustand `persist` (localStorage) | `ghurfatna-store` | `soundOn`, `achievements`, `introSeen`, `mode`, `scene`, `threeHintSeen`, `discoveries`, `collectibles`, `playerPose` | No default/test values in source; only created at runtime | Fresh profiles start with no key. Defaults are the intended first-time state. |
+| localStorage | `ghurfatna-book-page` | Last open book page (2D book and desktop Book app) | No value in source | Preserved as user reading progress. Fresh profiles have no key. |
+| localStorage | `ghurfatna-white-page` | The line the player writes behind the door | No value in source | Preserved as user-authored content. Fresh profiles have no key. |
+| sessionStorage | — | None used by the game | — | No action. |
+| IndexedDB | — | None used by the game | — | No action. |
+| Cookie | `loza_session` | Gate authentication session (httpOnly) | Auth only, not gameplay | Preserved. |
+| Save files | — | None | — | No action. |
+
+Runtime check on an isolated profile:
+
+- Before the intro: `localStorage = []`, `sessionStorage = []`, `indexedDB = []`, no readable cookies.
+- After the intro: `localStorage = ["ghurfatna-store"]`; still no `sessionStorage` or `IndexedDB`.
+- The created store contained the fresh defaults only:
+  - `achievements: []`
+  - `discoveries: []`
+  - `collectibles: []`
+  - `playerPose: null`
+  - `mode: "night"`
+  - `scene: "2d"`
+  - `soundOn: true`
+  - `threeHintSeen: false`
+  - `introSeen: true` (set only after the intro CTA)
+
+### Supabase / server persistence
+
+- `supabase/schema.sql` defines `letters`, `guestbook`, `wishes`, `achievements`, `quiz_runs`, `drawings`, `white_page`, and `gate_attempts`.
+- `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are empty in `.env.local`, so Supabase is not configured and `isSupabaseConfigured` is false.
+- The frontend does not call the achievements/wishes/guestbook/drawings APIs; the only API fetch in the app is `/api/letters`, which serves static `data/letters.ts` content.
+- Therefore there are no Supabase rows to inspect or delete in this environment. No schema, migration, or table was modified.
+- If Supabase is configured later, `wishes`, `guestbook`, `drawings`, and `white_page` must be treated as user-authored content and must not be broadly deleted.
+
+### Non-persistence / test-only paths
+
+- `scripts/test/harness.mjs` seeds `ghurfatna-store` inside ephemeral Puppeteer profiles. It is test tooling, not shipped runtime data.
+- `?debug=1` only toggles a read-only debug overlay; it does not persist state.
+- `app/character-lab` is a development route and does not write gameplay state.
+- `tsconfig.tsbuildinfo`, `.next`, and test screenshots are build/test artifacts, not gameplay data.
+
+## 3. Reset / cleanup performed
+
+- No source-baked test progress was found. The app's defaults already represent a never-played first launch.
+- No Supabase data was deleted because Supabase is not configured and no remote records exist.
+- Fresh-state verification used a new isolated Puppeteer browser profile. That profile was closed after the test, so its localStorage/IndexedDB data was discarded automatically.
+- I did not clear another user's or the primary agent's browser profile. No real session was destroyed.
+- The new video was moved, not copied/deleted; all original photos, videos, songs, book pages, models, letters, auth configuration, and schema were preserved.
+- `ghurfatna-book-page` and `ghurfatna-white-page` were deliberately left alone because they represent reading position and user-authored content, not test-generated gameplay flags.
+- The project's existing Help → Reset action (`resetProgress`) remains available for a player who explicitly wants to reset gameplay progress. It does not delete the door message or the saved book page.
+
+## 4. Fresh first-launch verification
+
+Executed with an isolated headless Chrome profile against the already-running dev server on `http://localhost:3000`. The gate was bypassed with the existing `loza_session` cookie so the room state could be inspected without guessing the gate password.
+
+Result: **39/39 checks passed**.
+
+Key evidence:
+
+- No `ghurfatna-store` before the intro.
+- Intro dialog `أهلًا يا لوزة` is visible, with CTA `يلا نبدأ 🤍`.
+- After the CTA, the persisted state has zero achievements, zero discoveries, zero collectibles, no saved pose, night mode, 2D scene, sound on, and no 3D hint seen.
+- The 2D room exposes the book, memories wall, cinema, mailbox, record player, window, computer, games shelf, and door.
+- Record player lists exactly two songs with correct titles/artists. First track plays, then automatically advances to the second while staying in the playing state.
+- Cinema lists five videos. The new fifth video loads with its poster, 12.05 s duration, 720×1280 dimensions, and no media error.
+- Desktop opens after sitting at the computer. Desktop Videos lists five videos and plays the new fifth video. Desktop Photos and Book still open without runtime errors.
+- No page errors were recorded on the fresh page or the desktop page.
+
+Evidence files (audit-only, not part of the commit):
+
+- `GHORFTNA_INDEPENDENT_AUDIT/task3-results.json`
+- `GHORFTNA_INDEPENDENT_AUDIT/storage-audit.json`
+
+## 5. Validation
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit --incremental false` | Passed (exit 0). |
+| `git diff --check` | No whitespace errors. |
+| Targeted fresh/video/song/desktop test | 39/39 passed. |
+| `npm run build` | Not run: it would overwrite `.next` and disrupt the primary agent's running `next dev` server. |
+| Official `scripts/test/*.mjs` suites | Not run: they write into `scripts/test/shots/`, which belongs to the primary agent. The targeted test covered the changed surfaces. |
+| Mobile/touch and physical audio output | Not exercised in this task. |
+| Gate password entry | Not exercised; the existing session cookie was used to avoid guessing credentials. |
+| Supabase remote checks | Not applicable; Supabase is unconfigured. |
+
+## 6. Files committed for this task
+
+- `data/memories.ts`
+- `public/photos/video5.mp4`
+- `public/photos/video5-poster.jpg`
+- `data/music.ts`
+- `public/music/Albumaty.Com_amrw_gabr_yally_maak_.mp3`
+- `public/music/Albumaty.Com_ramy_sbri_ehsasy_maak.mp3`
+- `components/room/features/RecordPlayer.tsx`
+- `data/hotspots.ts`
+- `data/copy.ts` (record section hunk only)
+- `GHORFTNA_TASK3_REPORT.md`
+
+Deliberately excluded from the commit:
+
+- `GHORFTNA_INDEPENDENT_AUDIT/` (audit evidence and scripts)
+- `scripts/test/` and test screenshots
+- The primary agent's unrelated uncommitted features (computer, quests, 3D controller, models, package changes, other docs)
+- Supabase schema/migrations, auth config, and original gift assets
+
+## 7. Ambiguous data deliberately left untouched
+
+- `ghurfatna-white-page`: user-authored door message.
+- `ghurfatna-book-page`: user reading position.
+- `loza_session`: authentication cookie.
+- Any Supabase records that may exist in a future configured environment.
+- Test screenshots and scripts under `scripts/test/`.
+- The primary agent's browser profile/session.
+- `data/kokaMessage.ts`: intentional placeholder content, not test data.

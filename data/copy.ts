@@ -159,11 +159,11 @@ export const COPY = {
       reset: "امسحي واكتبي تاني",
     },
     record: {
-      title: "أغنيتنا",
+      title: "أغانينا",
       play: "شغّلي",
       pause: "وقّفي",
-      note: "الأغنية اللي بتفكّرني بيكي كل مرة.",
-      missing: "ضيفي أغنيتكم في public/music/our-song.mp3.",
+      note: "الأغاني اللي بتفكّرني بيكي كل مرة.",
+      missing: "ملف الأغنية مش موجود في public/music — اتأكدي إنه اتحمّل.",
     },
     games: {
       tabs: { quiz: "الكويز", memory: "الذاكرة", scratch: "كارت الحظ" },
