@@ -151,6 +151,7 @@ Deliberately excluded from the commit:
 - `ghurfatna-white-page`: user-authored door message.
 - `ghurfatna-book-page`: user reading position.
 - `loza_session`: authentication cookie.
+- The gate's `first_login` and `opened_gate` achievements are intentional onboarding markers, not test-generated progress. The fresh-room verification bypassed the gate with the existing session cookie, so it observed zero achievements; a real first login will intentionally record those two.
 - Any Supabase records that may exist in a future configured environment.
 - Test screenshots and scripts under `scripts/test/`.
 - The primary agent's browser profile/session.
