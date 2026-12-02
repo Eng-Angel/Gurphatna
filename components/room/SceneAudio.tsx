@@ -1,18 +1,28 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useStore } from "@/lib/store";
 import { useMounted } from "@/lib/hooks";
-import { armAudio, setMuted, startAmbient } from "@/lib/sound";
+import { armAudio, pauseAmbient, setMuted, startAmbient } from "@/lib/sound";
 
 /** يسلّح الصوت عند أول لمسة ويشغّل الأمبيانس — من غير أي واجهة. */
-export default function SceneAudio() {
+export default function SceneAudio({ intro = false }: { intro?: boolean }) {
   const mounted = useMounted();
   const soundOn = useStore((s) => s.soundOn);
+  const introRef = useRef(intro);
+
+  useEffect(() => {
+    introRef.current = intro;
+  }, [intro]);
 
   useEffect(() => {
     const arm = () => {
       armAudio();
+      if (introRef.current) {
+        // Personal intro music has priority over room ambient music.
+        pauseAmbient();
+        return;
+      }
       startAmbient();
     };
     const opts = { once: true } as const;

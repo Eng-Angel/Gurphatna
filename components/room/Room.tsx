@@ -329,7 +329,7 @@ export default function Room({ loveMessage }: { loveMessage: string }) {
         )}
       </motion.div>
 
-      <SceneAudio />
+      <SceneAudio intro={intro !== "done"} />
       <TopBar
         mode={mode}
         soundOn={soundOn}

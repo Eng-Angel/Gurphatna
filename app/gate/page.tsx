@@ -63,7 +63,7 @@ export default function GatePage() {
         unlock("opened_gate");
         unlock("first_login");
         await stars.current?.formHeart();
-        window.setTimeout(() => router.replace("/"), 900);
+        window.setTimeout(() => router.replace("/?intro=1"), 900);
         return;
       }
 

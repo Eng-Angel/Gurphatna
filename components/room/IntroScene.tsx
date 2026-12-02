@@ -2,11 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
-import { Howl } from "howler";
 import { COPY } from "@/data/copy";
-import { OUR_SONGS } from "@/data/music";
-import { armAudio, pauseAmbient, resumeAmbient, setMuted } from "@/lib/sound";
-import { useStore } from "@/lib/store";
+import { startIntroMusic, stopIntroMusic } from "@/lib/sound";
 
 type Phase = "welcome" | "curtain" | "message" | "enter";
 
@@ -19,10 +16,6 @@ const CURTAIN_OPEN_MS = 1850;
 const CURTAIN_OPEN_REDUCED_MS = 350;
 const MESSAGE_END_HOLD_MS = 1200;
 const MESSAGE_END_REDUCED_HOLD_MS = 200;
-
-const EHSASY_MAAK_SRC =
-  OUR_SONGS.find((song) => song.id === "ehsasy-maak")?.src ??
-  "/music/Albumaty.Com_ramy_sbri_ehsasy_maak.mp3";
 
 const PARTICLES = Array.from({ length: 26 }, (_, index) => index);
 
@@ -200,7 +193,11 @@ function CurtainScene({ onOpened, reduced }: { onOpened: () => void; reduced: bo
   const openedRef = useRef(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setOpen(true), reduced ? CURTAIN_REDUCED_HOLD_MS : CURTAIN_HOLD_MS);
+    const timer = window.setTimeout(() => {
+      setOpen(true);
+      // The personal song begins with curtain movement, before the message and room audio.
+      startIntroMusic();
+    }, reduced ? CURTAIN_REDUCED_HOLD_MS : CURTAIN_HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [reduced]);
 
@@ -254,10 +251,8 @@ function PersonalMessage({
   onComplete: () => void;
   reduced: boolean;
 }) {
-  const musicRef = useRef<Howl | null>(null);
   const completeTimerRef = useRef<number | undefined>(undefined);
   const completedRef = useRef(false);
-  const soundOn = useStore((s) => s.soundOn);
 
   // Split only for choreography. The original `message` remains untouched, and
   // rendered paragraphs preserve all words, punctuation, and line breaks.
@@ -289,32 +284,6 @@ function PersonalMessage({
     }),
     [reduced],
   );
-
-  useEffect(() => {
-    armAudio();
-    pauseAmbient();
-
-    const music = new Howl({
-      src: [EHSASY_MAAK_SRC],
-      volume: 0.52,
-      html5: true,
-      preload: true,
-    });
-
-    musicRef.current = music;
-    music.play();
-
-    return () => {
-      music.stop();
-      music.unload();
-      musicRef.current = null;
-      resumeAmbient();
-    };
-  }, []);
-
-  useEffect(() => {
-    setMuted(!soundOn);
-  }, [soundOn]);
 
   const handleMessageComplete = useCallback(() => {
     if (completedRef.current) return;
@@ -431,7 +400,10 @@ export default function IntroScene({ message, onDone }: { message: string; onDon
 
   const goToCurtain = useCallback(() => setPhase("curtain"), []);
   const goToMessage = useCallback(() => setPhase("message"), []);
-  const goToEnter = useCallback(() => setPhase("enter"), []);
+  const goToEnter = useCallback(() => {
+    stopIntroMusic();
+    setPhase("enter");
+  }, []);
 
   return (
     <AnimatePresence mode="wait">
