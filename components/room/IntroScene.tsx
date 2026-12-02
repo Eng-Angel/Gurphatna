@@ -274,12 +274,16 @@ function PersonalMessage({
               className="space-y-5"
               onAnimationComplete={() => setMessageFinished(true)}
             >
-              {paragraphs.map((paragraph, index) => (
-                <p
-                  key={`${index}-${paragraph.slice(0, 24)}`}
-                  className="whitespace-pre-wrap break-words font-poem text-[clamp(1.02rem,2.4vw,1.32rem)] leading-[2.05] text-paper/95"
-                  style={{ textShadow: "0 1px 12px rgba(0,0,0,.35)" }}
-                >
+              {paragraphs.map((paragraph, index) => {
+                const hasLatin = /[A-Za-z]/.test(paragraph);
+                return (
+                  <p
+                    key={`${index}-${paragraph.slice(0, 24)}`}
+                    dir={hasLatin ? "ltr" : "rtl"}
+                    lang={hasLatin ? "en" : "ar"}
+                    className="whitespace-pre-wrap break-words font-poem text-[clamp(1.02rem,2.4vw,1.32rem)] leading-[2.05] text-paper/95"
+                    style={{ textShadow: "0 1px 12px rgba(0,0,0,.35)" }}
+                  >
                   {paragraph.split(/(\s+)/).map((token, tokenIndex) => {
                     if (/^\s+$/.test(token)) {
                       return <span key={`space-${tokenIndex}`}>{token}</span>;
@@ -300,8 +304,9 @@ function PersonalMessage({
                       </motion.span>
                     );
                   })}
-                </p>
-              ))}
+                  </p>
+                );
+              })}
             </motion.div>
 
             {messageFinished && (
