@@ -14,8 +14,8 @@ const CURTAIN_HOLD_MS = 2100;
 const CURTAIN_REDUCED_HOLD_MS = 120;
 const CURTAIN_OPEN_MS = 1850;
 const CURTAIN_OPEN_REDUCED_MS = 350;
-const WORD_DURATION_S = 0.8;
-const WORD_STAGGER_S = 0.22;
+const WORD_DURATION_S = 1.05;
+const WORD_STAGGER_S = 0.34;
 
 const PARTICLES = Array.from({ length: 26 }, (_, index) => index);
 
